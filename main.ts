@@ -6,9 +6,14 @@
 //
 //   Entry (flat only, whole cash): EMA(20) above EMA(180) AND the close at a
 //     new 90-bar high — a breakout confirmed by the trend, not a lone spike.
-//   Exit (whole position): the close falls 1.5% below the highest close since
-//     entry (trailing stop), or EMA(20) crosses back below EMA(180), or the
-//     position is worth 1% under its cost.
+//   Exit (whole position): the close falls 1.0% below the highest close since
+//     entry (trailing stop), or the position is worth 1% under its cost.
+//     There is deliberately NO exit on an EMA(20)-below-EMA(180) cross: on the
+//     dev window the cross fired on noise in the middle of a slow grind
+//     (exit at 60,324, re-entry 49 bars later at 60,585), and the extra round
+//     trip cost more than the second leg earned. The trailing stop plus the
+//     hard stop cap any single trade's loss near 1% instead, and the circuit
+//     breaker below still halts entries after a bad regime read.
 //   Pause: 15 bars after any sell before a new entry, so a whipsaw cannot
 //     re-enter on the same bounce.
 //   Circuit breaker: a losing round trip arms a slope filter (the slow EMA
@@ -26,7 +31,7 @@ const SYMBOL = 'CBBTC';
 const FAST_SPAN = 20;
 const SLOW_SPAN = 180;
 const BREAKOUT_BARS = 90;
-const TRAIL_BPS = 150;
+const TRAIL_BPS = 100;
 const STOP_BPS = 100;
 const COOLDOWN_BARS = 15;
 const SLOPE_BARS = 30;
@@ -111,10 +116,12 @@ await runBars({
     if (held !== undefined) {
       if (close > peak) peak = close;
       const value = state.value(SYMBOL, held.qty);
-      const crossDown = fast.value !== null && slow.value !== null && fast.value < slow.value;
+      // No EMA cross-down exit: the cross fires on noise in a slow grind and
+      // the forced re-entry costs more than it earns (see header). The trade
+      // ends on the trailing stop or the hard stop only.
       const trailed = close <= peak * (1 - TRAIL_BPS / 10_000);
       const stopped = value * 10_000n <= held.cost * BigInt(10_000 - STOP_BPS);
-      if (crossDown || trailed || stopped) {
+      if (trailed || stopped) {
         const sell: SellInput = { side: 'sell', symbol: SYMBOL, qty: held.qty, max_slippage_bps: MAX_SLIPPAGE_BPS };
         return [sell];
       }
