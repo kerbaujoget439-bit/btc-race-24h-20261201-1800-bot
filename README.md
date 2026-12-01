@@ -18,9 +18,11 @@ wiggle:
 
 - **Entry** (flat only, whole cash): EMA(20) above EMA(180) **and** the close
   at a new 90-bar high — a breakout confirmed by the trend, not a lone spike.
-- **Exit** (whole position): the close falls 1.5% below the highest close
-  since entry (trailing stop), or EMA(20) crosses back below EMA(180), or
-  the position is worth 1% under its cost.
+- **Exit** (whole position): the close falls 1.0% below the highest close
+  since entry (trailing stop), or the position is worth 1% under its cost.
+  There is deliberately no exit on an EMA(20)-below-EMA(180) cross: on the
+  dev window the cross fired on noise mid-grind and the forced re-entry cost
+  more than the second leg earned.
 - **Pause**: 15 bars after any sell before a new entry, so a whipsaw cannot
   re-enter on the same bounce.
 - **Circuit breaker**: a losing round trip arms a slope filter (the slow EMA
@@ -48,11 +50,22 @@ node <kit>/cli/makefun.mjs grade-local --kit <kit> --bot .
 ## Dev-window result
 
 Graded locally on the frozen 24h dev window (1,440 one-minute cbBTC/USDC
-bars): net PnL **+34.014239 USDC** (return +3.40%), max drawdown **1.17%**,
-4 trades, win rate 100%, Sharpe 0.046, fees 1.637 USDC (net PnL at 2x fees:
-+32.364 USDC). Best house baseline on the same window (momentum): +29.67
-USDC — this bot beats it by 4.35 USDC with a smaller drawdown (1.17% vs
-1.94%). Guardrails met (≥1 trade, drawdown ≤25%).
+bars): net PnL **+36.783463 USDC** (return +3.68%), max drawdown **1.22%**,
+2 trades (one round trip: buy bar 182, sell bar 1174), win rate 100%,
+Sharpe 0.048, fees 0.815 USDC (net PnL at 2x fees: +35.955 USDC). Best
+house baseline on the same window (momentum): +29.67 USDC — this bot beats
+it by 7.11 USDC with a smaller drawdown (1.22% vs 1.94%). Guardrails met
+(≥1 trade, drawdown ≤25%).
+
+Revision note (finisher iteration): the draft (+34.014 USDC, 4 trades) exited
+on an EMA cross-down mid-grind and re-entered 49 bars later at a higher price.
+Removing the cross-down exit and tightening the trailing stop 1.5% → 1.0%
+raised dev net PnL to +36.783 USDC, raised the median contiguous-12h-window
+PnL from +7.27 to +13.07 USDC (offline simulator, same cost model), and cut
+the time-reversed-window loss from −15.37 to −10.52 USDC. Block-bootstrap
+median stays negative (−28.98 USDC) for both versions: shuffling 1h blocks
+destroys the trend structure a trend bot trades on, so contiguous windows
+are the valid stress signal here.
 
 ---
 
