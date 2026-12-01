@@ -57,6 +57,8 @@ const slow: Ema = { span: SLOW_SPAN, warm: [], value: null };
 
 let peak = 0;
 let buyNotional = 0n;
+/** Equity at the moment the current position was bought (the base for the big-loss halt). */
+let entryEquity = 0n;
 let cooldownUntil = -1;
 let armed = false;
 let halted = false;
@@ -77,6 +79,7 @@ await runBars({
       if (fill.symbol !== SYMBOL || fill.status !== 'filled') continue;
       if (fill.side === 'buy') {
         buyNotional = BigInt(fill.notional_quote_units);
+        entryEquity = state.equity;
         const close = state.close(SYMBOL);
         peak = close === null ? 0 : Number(close);
       } else {
@@ -84,8 +87,8 @@ await runBars({
         buyNotional = 0n;
         if (realised < 0n) {
           cumLoss += -realised;
-          const entryEquity = BigInt(state.hello.capital.quote_units);
-          if (-realised * 10_000n > entryEquity * BigInt(BIG_LOSS_BPS) || cumLoss * 10_000n > entryEquity * BigInt(CUM_LOSS_BPS)) {
+          const startEquity = BigInt(state.hello.capital.quote_units);
+          if (-realised * 10_000n > entryEquity * BigInt(BIG_LOSS_BPS) || cumLoss * 10_000n > startEquity * BigInt(CUM_LOSS_BPS)) {
             halted = true;
           } else {
             armed = true;
