@@ -48,8 +48,11 @@ node <kit>/cli/makefun.mjs grade-local --kit <kit> --bot .
 ## Dev-window result
 
 Graded locally on the frozen 24h dev window (1,440 one-minute cbBTC/USDC
-bars): net PnL **+34.01 USDC**, max drawdown **1.17%**, 4 trades. Best house
-baseline on the same window (momentum): +29.67 USDC.
+bars): net PnL **+34.014239 USDC** (return +3.40%), max drawdown **1.17%**,
+4 trades, win rate 100%, Sharpe 0.046, fees 1.637 USDC (net PnL at 2x fees:
++32.364 USDC). Best house baseline on the same window (momentum): +29.67
+USDC — this bot beats it by 4.35 USDC with a smaller drawdown (1.17% vs
+1.94%). Guardrails met (≥1 trade, drawdown ≤25%).
 
 ---
 
